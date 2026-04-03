@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymLog AI">
+<meta name="theme-color" content="#0d0d1a">
+<title>GymLog AI</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0d0d1a;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display',sans-serif}
+.phone{width:100%;max-width:430px;background:#0d0d1a;min-height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.sbar{background:#0d0d1a;color:#fff;font-size:12px;font-weight:500;padding:14px 24px 6px;display:flex;justify-content:space-between;align-items:center}
+.hdr{background:#0d0d1a;padding:8px 20px 0;flex-shrink:0}
+.hdr-top{display:flex;justify-content:space-between;align-items:center}
+.hdr h1{font-size:22px;font-weight:700;color:#fff;letter-spacing:-0.5px}
+.timer-display{background:#1a1a2e;border-radius:12px;padding:6px 14px;display:flex;align-items:center;gap:8px}
+.timer-dot{width:8px;height:8px;border-radius:50%;background:#444;flex-shrink:0;transition:background 0.3s}
+.timer-dot.running{background:#e94560;animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.timer-val{font-size:18px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.timer-controls{display:flex;gap:6px;padding:10px 20px 12px;align-items:center}
+.tbtn{border:none;border-radius:20px;padding:6px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.tbtn.start{background:#e94560;color:#fff}
+.tbtn.pause{background:#2a2000;color:#EF9F27}
+.tbtn.reset{background:#1a1a2e;color:#aaa}
+.tabs{display:flex;background:#0d0d1a;padding:0 20px 14px;gap:8px}
+.tab{flex:1;padding:8px;border-radius:20px;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:all 0.2s}
+.tab.active{background:#e94560;color:#fff}
+.tab:not(.active){background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.6)}
+.content{flex:1;overflow-y:auto;padding:14px;background:#f2f2f7;-webkit-overflow-scrolling:touch}
+.screen{display:none}
+.screen.active{display:block}
+.card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.card-title{font-size:11px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:10px}
+.voice-btn{width:84px;height:84px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;margin:0 auto;transition:all 0.15s;background:#e94560}
+.voice-btn.listening{background:#c0392b;animation:vpulse 0.8s infinite}
+.voice-btn svg{width:34px;height:34px;fill:#fff}
+@keyframes vpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+.voice-status{text-align:center;font-size:13px;color:#8e8e93;margin-top:10px;min-height:18px}
+.transcript-box{background:#f2f2f7;border-radius:10px;padding:10px 12px;font-size:13px;color:#1c1c1e;min-height:40px;margin-top:8px;line-height:1.5;font-style:italic}
+.parsed-box{display:none;margin-top:8px;padding:9px 12px;background:#d4edda;border-radius:10px;font-size:13px;color:#155724;font-weight:500}
+.set-row{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#f2f2f7;border-radius:10px;margin-bottom:6px;font-size:13px}
+.set-badge{background:#e94560;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.set-info{flex:1;color:#1c1c1e}
+.set-meta{font-size:11px;color:#8e8e93;margin-top:2px}
+.del-btn{background:none;border:none;color:#c7c7cc;cursor:pointer;font-size:16px;padding:0 4px}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.stat-tile{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,0.06)}
+.stat-value{font-size:24px;font-weight:700;color:#1c1c1e}
+.stat-label{font-size:11px;color:#8e8e93;margin-top:2px}
+.analyze-btn{background:#e94560;color:#fff;border:none;border-radius:14px;padding:14px;width:100%;font-size:15px;font-weight:700;cursor:pointer;margin-top:4px;transition:opacity 0.2s}
+.analyze-btn:disabled{opacity:0.5;cursor:default}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-card{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+.ai-avatar{width:28px;height:28px;background:#e94560;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;flex-shrink:0}
+.ai-text{font-size:14px;line-height:1.65;color:#1c1c1e;white-space:pre-wrap;margin-top:10px}
+.manual-row{display:grid;grid-template-columns:1fr 56px 56px 56px;gap:6px;margin-bottom:8px}
+.manual-row input,#m-muscle{border:1px solid #e5e5ea;border-radius:10px;padding:10px 8px;font-size:13px;background:#f2f2f7;color:#1c1c1e;width:100%;text-align:center;font-family:inherit}
+#m-name{text-align:left}
+#m-muscle{text-align:left;display:block;margin-bottom:8px}
+.add-btn{background:#1a1a2e;color:#fff;border:none;border-radius:10px;padding:11px 12px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:2px;font-family:inherit}
+.quick-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.qchip{background:#f2f2f7;border:1px solid #e5e5ea;border-radius:20px;padding:5px 11px;font-size:12px;cursor:pointer;color:#1c1c1e;font-family:inherit;font-weight:500}
+.history-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f2f2f7}
+.history-item:last-child{border-bottom:none}
+.history-icon{width:36px;height:36px;background:#1a1a2e;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.hname{font-size:13px;font-weight:600;color:#1c1c1e}
+.hmeta{font-size:11px;color:#8e8e93}
+.hvol{margin-left:auto;font-size:12px;font-weight:600;color:#e94560;white-space:nowrap}
+.tips-box{background:#1a1a2e;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.tips-box p{font-size:12px;color:rgba(255,255,255,0.75);line-height:1.6}
+.tips-box strong{color:#fff}
+.empty-state{text-align:center;padding:30px 20px;font-size:13px;color:#8e8e93}
+.mic-badge{font-size:10px;background:#1a1a2e;color:#aaa;padding:1px 5px;border-radius:8px;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="sbar">
+    <span id="clock">9:41</span>
+    <span>&#9679;&#9679;&#9679; 100%</span>
+  </div>
+  <div class="hdr">
+    <div class="hdr-top">
+      <h1>&#128170; GymLog AI</h1>
+      <div class="timer-display">
+        <div class="timer-dot" id="tdot"></div>
+        <div class="timer-val" id="tval">00:00:00</div>
+      </div>
+    </div>
+    <div class="timer-controls">
+      <button class="tbtn start" id="tbtn-start" onclick="timerStart()">&#9654; Start</button>
+      <button class="tbtn pause" id="tbtn-pause" onclick="timerPause()" style="display:none">&#10074;&#10074; Pause</button>
+      <button class="tbtn reset" onclick="timerReset()">&#8635; Reset</button>
+      <span style="margin-left:auto;font-size:11px;color:rgba(255,255,255,0.4)" id="wdate"></span>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('voice')">&#127908; Voice</button>
+    <button class="tab" onclick="switchTab('log')">Log</button>
+    <button class="tab" onclick="switchTab('analyze')">Analyze</button>
+    <button class="tab" onclick="switchTab('history')">History</button>
+  </div>
+  <div class="content">
+    <div class="screen active" id="screen-voice">
+      <div class="card">
+        <div class="card-title">Voice entry</div>
+        <div class="tips-box">
+          <p><strong>Say things like:</strong><br>
+          "10 reps bench press 135 pounds"<br>
+          "3 sets of squats at 185 lbs, 8 reps"<br>
+          "deadlift 225 for 5 reps"<br>
+          "shoulder press 8 reps 95 pounds"</p>
+        </div>
+        <div style="padding:14px 0 8px;text-align:center">
+          <button class="voice-btn" id="voice-btn" onclick="toggleVoice()">
+            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6 6c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+          </button>
+          <div class="voice-status" id="vstatus">Tap mic to speak</div>
+        </div>
+        <div class="transcript-box" id="vtranscript">Your words will appear here...</div>
+        <div class="parsed-box" id="voice-parsed"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Logged this session <span id="vcount" style="color:#e94560"></span></div>
+        <div id="vsets-list"><div class="empty-state">No exercises yet — use the mic above!</div></div>
+      </div>
+    </div>
+    <div class="screen" id="screen-log">
+      <div class="card">
+        <div class="card-title">Quick picks</div>
+        <div class="quick-row">
+          <span class="qchip" onclick="fillManual('Bench Press','Chest')">Bench Press</span>
+          <span class="qchip" onclick="fillManual('Squat','Legs')">Squat</span>
+          <span class="qchip" onclick="fillManual('Deadlift','Back')">Deadlift</span>
+          <span class="qchip" onclick="fillManual('Pull-Up','Back')">Pull-Up</span>
+          <span class="qchip" onclick="fillManual('Overhead Press','Shoulders')">OHP</span>
+          <span class="qchip" onclick="fillManual('Bicep Curl','Arms')">Curl</span>
+          <span class="qchip" onclick="fillManual('Tricep Dip','Arms')">Dip</span>
+          <span class="qchip" onclick="fillManual('Leg Press','Legs')">Leg Press</span>
+        </div>
+        <div class="card-title">Manual entry</div>
+        <div class="manual-row">
+          <input type="text" id="m-name" placeholder="Exercise name">
+          <input type="number" id="m-sets" placeholder="Sets" value="3" min="1">
+          <input type="number" id="m-reps" placeholder="Reps" value="10" min="1">
+          <input type="number" id="m-weight" placeholder="lbs" value="100" min="0">
+        </div>
+        <input type="text" id="m-muscle" placeholder="Muscle group (Chest, Back, Legs...)">
+        <button class="add-btn" onclick="addManual()">+ Add Exercise</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Today's workout <span id="mcount" style="color:#e94560"></span></div>
+        <div id="msets-list"><div class="empty-state">Nothing logged yet.</div></div>
+      </div>
+    </div>
+    <div class="screen" id="screen-analyze">
+      <div class="stat-grid" id="stats-grid" style="display:none">
+        <div class="stat-tile"><div class="stat-value" id="stat-vol">0</div><div class="stat-label">Total volume (lbs)</div></div>
+        <div class="stat-tile"><div class="stat-value" id="stat-sets">0</div><div class="stat-label">Total sets</div></div>
+        <div class="stat-tile"><div class="stat-value" id="stat-exs">0</div><div class="stat-label">Exercises</div></div>
+        <div class="stat-tile"><div class="stat-value" id="stat-time">0:00</div><div class="stat-label">Workout time</div></div>
+      </div>
+      <div class="card" id="ana-empty" style="text-align:center;padding:36px 16px">
+        <div style="font-size:40px;margin-bottom:12px">&#129302;</div>
+        <div style="font-size:15px;font-weight:600;color:#1c1c1e;margin-bottom:6px">No workout yet</div>
+        <div style="font-size:13px;color:#8e8e93">Log some exercises via voice or manual entry first.</div>
+      </div>
+      <div id="ai-section" style="display:none">
+        <button class="analyze-btn" id="run-btn" onclick="runAnalysis()">&#9889; Get AI Analysis</button>
+        <div id="ai-out" style="margin-top:10px"></div>
+      </div>
+    </div>
+    <div class="screen" id="screen-history">
+      <div class="card">
+        <div class="card-title">Session log</div>
+        <div id="hist-list"><div class="empty-state">Complete a workout to see history.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+var exercises=[],timerSec=0,timerRunning=false,timerInterval=null,recognition=null,isListening=false;
+var d=new Date();
+document.getElementById('wdate').textContent=d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function updateClock(){var n=new Date();document.getElementById('clock').textContent=n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}
+updateClock();setInterval(updateClock,10000);
+function fmtTime(s){var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');}
+function timerStart(){timerRunning=true;document.getElementById('tdot').classList.add('running');document.getElementById('tbtn-start').style.display='none';document.getElementById('tbtn-pause').style.display='';timerInterval=setInterval(function(){timerSec++;document.getElementById('tval').textContent=fmtTime(timerSec);},1000);}
+function timerPause(){timerRunning=false;clearInterval(timerInterval);document.getElementById('tdot').classList.remove('running');document.getElementById('tbtn-start').textContent='▶ Resume';document.getElementById('tbtn-start').style.display='';document.getElementById('tbtn-pause').style.display='none';}
+function timerReset(){timerPause();timerSec=0;document.getElementById('tval').textContent='00:00:00';document.getElementById('tbtn-start').textContent='▶ Start';}
+function switchTab(name){var tabs=['voice','log','analyze','history'];tabs.forEach(function(t,i){document.querySelectorAll('.tab')[i].classList.toggle('active',t===name);document.getElementById('screen-'+t).classList.toggle('active',t===name);});if(name==='analyze')updateAnalyze();if(name==='history')updateHistory();}
+function parseVoiceInput(text){
+  text=text.toLowerCase().trim();
+  var weightMatch=text.match(/(\d+(?:\.\d+)?)\s*(?:lbs?|pounds?|kg)/);
+  var repsMatch=text.match(/(\d+)\s*(?:reps?|repetitions?)/)||text.match(/^(\d+)\s/);
+  var setsMatch=text.match(/(\d+)\s*sets?\s*(?:of)?/);
+  var kws=['bench press','squat','deadlift','pull-up','pullup','pull up','shoulder press','overhead press','ohp','bicep curl','curl','tricep','dip','leg press','lat pulldown','row','lunge','chest fly','incline press','decline press','hammer curl','calf raise','hip thrust','romanian deadlift','rdl','military press'];
+  var muscleMap={'bench press':'Chest','incline press':'Chest','decline press':'Chest','chest fly':'Chest','squat':'Legs','leg press':'Legs','lunge':'Legs','calf raise':'Legs','hip thrust':'Legs','deadlift':'Back','romanian deadlift':'Back','rdl':'Back','row':'Back','lat pulldown':'Back','pull-up':'Back','pullup':'Back','pull up':'Back','shoulder press':'Shoulders','ohp':'Shoulders','overhead press':'Shoulders','military press':'Shoulders','bicep curl':'Arms','curl':'Arms','hammer curl':'Arms','tricep':'Arms','dip':'Arms'};
+  var foundName=null,foundMuscle='General';
+  for(var i=0;i<kws.length;i++){if(text.indexOf(kws[i])>=0){foundName=kws[i].replace(/\b\w/g,function(c){return c.toUpperCase();});foundMuscle=muscleMap[kws[i]]||'General';break;}}
+  if(!foundName){var words=text.split(' ');var skip=['reps','rep','sets','set','lbs','lb','pounds','pound','at','for','of','do','did','i','just','the','and','with','a'];var nw=words.filter(function(w){return isNaN(w)&&skip.indexOf(w)<0&&w.length>2;});if(nw.length>0)foundName=nw.slice(0,3).join(' ').replace(/\b\w/g,function(c){return c.toUpperCase();});}
+  return{name:foundName||'Exercise',sets:setsMatch?parseInt(setsMatch[1]):1,reps:repsMatch?parseInt(repsMatch[1]):10,weight:weightMatch?parseFloat(weightMatch[1]):0,muscle:foundMuscle};
+}
+function toggleVoice(){if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window)){document.getElementById('vstatus').textContent='Voice not supported — use Chrome or Safari.';return;}if(isListening){stopVoice();}else{startVoice();}}
+function startVoice(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;recognition=new SR();recognition.lang='en-US';recognition.interimResults=true;recognition.maxAlternatives=1;isListening=true;document.getElementById('voice-btn').classList.add('listening');document.getElementById('vstatus').textContent='Listening... speak now';document.getElementById('vtranscript').textContent='';document.getElementById('voice-parsed').style.display='none';
+recognition.onresult=function(e){var interim='',final='';for(var i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)final+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript;}document.getElementById('vtranscript').textContent=final||interim;if(final){var parsed=parseVoiceInput(final);exercises.push(Object.assign({},parsed,{time:new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),via:'voice'}));var pb=document.getElementById('voice-parsed');pb.style.display='block';pb.textContent='Added: '+parsed.name+' — '+parsed.sets+' set'+(parsed.sets>1?'s':'')+'x'+parsed.reps+' reps'+(parsed.weight>0?' @ '+parsed.weight+' lbs':'')+' ('+parsed.muscle+')';renderAllSets();stopVoice();}};
+recognition.onerror=function(){stopVoice();document.getElementById('vstatus').textContent='Could not hear — try again.';};
+recognition.onend=function(){stopVoice();};recognition.start();}
+function stopVoice(){isListening=false;if(recognition){try{recognition.stop();}catch(e){}}document.getElementById('voice-btn').classList.remove('listening');document.getElementById('vstatus').textContent='Tap mic to speak';}
+function renderAllSets(){
+  var icons={Chest:'💪',Back:'🤝',Legs:'🦵',Shoulders:'🤚',Arms:'💪',Core:'⚡',General:'🎯'};
+  [['vsets-list','vcount'],['msets-list','mcount']].forEach(function(pair){
+    var el=document.getElementById(pair[0]);
+    document.getElementById(pair[1]).textContent=exercises.length?'('+exercises.length+')':'';
+    if(!exercises.length){el.innerHTML='<div class="empty-state">No exercises yet.</div>';return;}
+    el.innerHTML=exercises.map(function(ex,i){
+      return '<div class="set-row"><div class="set-badge">'+(i+1)+'</div><div class="set-info"><div style="font-weight:600">'+ex.name+(ex.via==='voice'?'<span class="mic-badge">mic</span>':'')+'</div><div class="set-meta">'+ex.sets+'x'+ex.reps+(ex.weight>0?' @ '+ex.weight+' lbs':'')+' · '+ex.muscle+' · '+ex.time+'</div></div><button class="del-btn" onclick="delEx('+i+')">✕</button></div>';
+    }).join('');
+  });
+}
+function delEx(i){exercises.splice(i,1);renderAllSets();}
+function fillManual(name,muscle){document.getElementById('m-name').value=name;document.getElementById('m-muscle').value=muscle;}
+function addManual(){var name=document.getElementById('m-name').value.trim();if(!name){document.getElementById('m-name').style.border='2px solid #e94560';setTimeout(function(){document.getElementById('m-name').style.border='1px solid #e5e5ea';},800);return;}exercises.push({name:name,sets:parseInt(document.getElementById('m-sets').value)||1,reps:parseInt(document.getElementById('m-reps').value)||10,weight:parseFloat(document.getElementById('m-weight').value)||0,muscle:document.getElementById('m-muscle').value||'General',time:new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}),via:'manual'});document.getElementById('m-name').value='';document.getElementById('m-muscle').value='';renderAllSets();}
+function updateAnalyze(){if(!exercises.length){document.getElementById('ana-empty').style.display='block';document.getElementById('ai-section').style.display='none';document.getElementById('stats-grid').style.display='none';return;}document.getElementById('ana-empty').style.display='none';document.getElementById('ai-section').style.display='block';document.getElementById('stats-grid').style.display='grid';var vol=exercises.reduce(function(s,e){return s+(e.sets*e.reps*e.weight);},0);var sets=exercises.reduce(function(s,e){return s+e.sets;},0);document.getElementById('stat-vol').textContent=vol.toLocaleString();document.getElementById('stat-sets').textContent=sets;document.getElementById('stat-exs').textContent=exercises.length;document.getElementById('stat-time').textContent=fmtTime(timerSec).replace(/^00:/,'');}
+function updateHistory(){var el=document.getElementById('hist-list');if(!exercises.length){el.innerHTML='<div class="empty-state">Complete a workout to see history.</div>';return;}var icons={Chest:'💪',Back:'🤝',Legs:'🦵',Shoulders:'🤚',Arms:'💪',Core:'⚡',General:'🎯'};el.innerHTML=exercises.map(function(ex){return '<div class="history-item"><div class="history-icon">'+(icons[ex.muscle]||'🎯')+'</div><div><div class="hname">'+ex.name+'</div><div class="hmeta">'+ex.sets+'x'+ex.reps+(ex.weight>0?' @ '+ex.weight+' lbs':'')+' · '+ex.muscle+'</div></div><div class="hvol">'+(ex.sets*ex.reps*ex.weight).toLocaleString()+' lbs</div></div>';}).join('');}
+async function runAnalysis(){var btn=document.getElementById('run-btn');var out=document.getElementById('ai-out');btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Analyzing...';out.innerHTML='';var workoutText=exercises.map(function(ex,i){return (i+1)+'. '+ex.name+': '+ex.sets+' sets x '+ex.reps+' reps'+(ex.weight>0?' @ '+ex.weight+' lbs':'')+' ('+ex.muscle+')';}).join('\n');var vol=exercises.reduce(function(s,e){return s+(e.sets*e.reps*e.weight);},0);var totalSets=exercises.reduce(function(s,e){return s+e.sets;},0);var muscles=[...new Set(exercises.map(function(e){return e.muscle;}))].join(', ');var duration=fmtTime(timerSec);
+try{var resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:'You are an expert personal trainer. Analyze this workout and give sharp, specific feedback.\n\nWorkout ('+duration+' session):\n'+workoutText+'\n\nSummary: '+exercises.length+' exercises, '+totalSets+' total sets, '+vol.toLocaleString()+' lbs total volume, muscle groups: '+muscles+'\n\nProvide:\n1. 💪 Workout Assessment (2-3 sentences on overall quality, balance, intensity)\n2. ✅ What You Crushed (2-3 specific wins)\n3. ⚡ Level Up Next Time (2-3 actionable tips)\n4. 🔄 Recovery Advice (1-2 sentences)\n\nBe specific, motivating, under 220 words. Use the emoji headers exactly as shown.'}]})});var data=await resp.json();var text=data.content.map(function(b){return b.type==='text'?b.text:'';}).join('');out.innerHTML='<div class="ai-card"><div style="display:flex;align-items:center;gap:8px"><div class="ai-avatar">AI</div><span style="font-size:12px;color:#8e8e93">Claude · Workout Analysis</span></div><div class="ai-text">'+text+'</div></div>';}catch(e){out.innerHTML='<div class="ai-card"><div class="ai-text" style="color:#c0392b">Connection error — check your internet and try again.</div></div>';}
+btn.disabled=false;btn.innerHTML='⚡ Refresh Analysis';}
+renderAllSets();
+</script>
+</body>
+</html>
